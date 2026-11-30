@@ -146,7 +146,7 @@ jobs:
       run:
         working-directory: .   # цей job не робить checkout основного коду, папки e2e тут немає
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: allure-results
           path: allure-results
