@@ -39,7 +39,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
@@ -74,7 +74,7 @@ jobs:
           curl --retry 30 --retry-delay 1 --retry-all-errors -fsS "$MAILPIT_URL/api/v1/info" > /dev/null
           curl --retry 30 --retry-delay 1 --retry-all-errors -fsS "$BASE_URL/login" > /dev/null
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
