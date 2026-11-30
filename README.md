@@ -1,112 +1,126 @@
 # Demo Registration Site
 
-Маленький навчальний сайт, де є **тільки флоу реєстрації**: реєстрація → лист із підтвердженням → підтвердження email → вхід у кабінет.
-Зроблений для того, щоб тренуватися писати автотести (Playwright + Python) на реальні вимоги.
+A small training website that contains **only a registration flow**: sign up → confirmation email → confirm email → log in to the profile page.
+It is built for practicing automated tests (Playwright + Python) against real requirements.
 
-Стек: **Python + Flask + SQLite + звичайний HTML**. Листи ловить **Mailpit** (фейковий поштовий сервер), тому справжня пошта не потрібна.
-
----
-
-## Вимоги, які реалізовано
-
-| ID | Вимога |
-|----|--------|
-| REQ-1 | Реєстрація через email + пароль. Існуючий email → помилка. Порожні / невалідні поля → помилки біля полів. |
-| REQ-2 | Пароль: від 8 символів, велика й мала літера, цифра. Поле «Підтвердження пароля» має збігатися. Кнопка «Показати / Сховати» пароль. |
-| REQ-3 | Після реєстрації надходить лист із посиланням, дійсним 1 годину. Можна надіслати повторно; новий лист робить старе посилання недійсним. Повторний перехід за використаним посиланням → «Email вже підтверджено». |
-| REQ-4 | Без підтвердження email увійти в кабінет не можна. |
-| REQ-5 | Захист від спаму повторними листами: пауза 60 с між листами (з таймером), максимум 5 повторних листів на годину на один email, після 3-го повторного листа потрібна капча (простий приклад «Скільки буде 3 + 4?»). |
+Stack: **Python + Flask + SQLite + plain HTML**. Emails are caught by **Mailpit** (a fake mail server), so no real mailbox is needed.
 
 ---
 
-## Запуск
+## Implemented requirements
 
-### Варіант A. Усе в Docker (найпростіше)
+| ID | Requirement |
+|----|-------------|
+| REQ-1 | Sign up with email + password. An already registered email shows an error. Empty / invalid fields show errors next to the fields. |
+| REQ-2 | Password: at least 8 characters, one uppercase letter, one lowercase letter, one digit. The "Confirm password" field must match. A "Show / Hide" password toggle. |
+| REQ-3 | After sign-up the user receives an email with a link valid for 1 hour. The email can be resent; a new email invalidates the old link. Opening an already used link shows "Email already confirmed". |
+| REQ-4 | The user cannot log in to the profile page until the email is confirmed. |
+| REQ-5 | Resend anti-spam protection: 60 s cooldown between emails (with a timer), at most 5 resends per hour per email, a CAPTCHA after the 3rd resend (a simple mock like "What is 3 + 4?"). |
 
-Потрібен [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+> Note: the UI texts and error messages on the site are in Ukrainian.
+
+---
+
+## Running the app
+
+### Option A. Everything in Docker (easiest)
+
+Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/).
 
 ```bash
 docker compose up --build
 ```
 
-- Сайт: http://localhost:5000
-- Пошта (Mailpit): http://localhost:8025
+- Site: http://localhost:5000
+- Mail (Mailpit): http://localhost:8025
 
-Зупинити: `Ctrl+C`, потім `docker compose down`.
+Stop: `Ctrl+C`, then `docker compose down`.
 
-### Варіант B. Python локально + Mailpit у Docker
+> **macOS tip: port 5000 is busy.** On macOS, port 5000 is often taken by AirPlay Receiver.
+> Either disable it (System Settings → General → AirDrop & Handoff → AirPlay Receiver),
+> or run the site on another port, e.g. 5050. In `docker-compose.yml` change the `app` ports to:
+>
+> ```yaml
+>     ports:
+>       - "5050:5000"
+> ```
+>
+> The site will then be at http://localhost:5050. For a local run (Option B) use `PORT=5050 python app.py`.
+
+### Option B. Python locally + Mailpit in Docker
 
 ```bash
-# 1. Запустити тільки Mailpit
+# 1. Start only Mailpit
 docker compose up -d mailpit
 
-# 2. Створити віртуальне оточення і поставити залежності
+# 2. Create a virtual environment and install dependencies
 python -m venv .venv
 # Windows:      .venv\Scripts\activate
 # macOS/Linux:  source .venv/bin/activate
 pip install -r requirements.txt
 
-# 3. Запустити сайт
-python app.py
+# 3. Start the site
+python app.py            # or: PORT=5050 python app.py
 ```
 
-Сайт буде на http://localhost:5000. База `app.db` створиться сама. Щоб почати з чистого аркуша, просто видаліть `app.db`.
+The site will be at http://localhost:5000 (or the port you set). The `app.db` database is created automatically. To start from scratch, just delete `app.db`.
 
 ---
 
-## Як пройти флоу руками
+## Walking through the flow manually
 
-1. Відкрийте http://localhost:5000/register і зареєструйтеся (наприклад, `test@example.com` / `Passw0rd`).
-2. Відкрийте http://localhost:8025, там буде лист «Підтвердіть ваш email».
-3. Натисніть посилання в листі → «Email підтверджено».
-4. Увійдіть на http://localhost:5000/login → потрапите в кабінет.
-
----
-
-## Сторінки
-
-| URL | Що робить |
-|-----|-----------|
-| `/register` | Форма реєстрації |
-| `/check-email?email=...` | «Перевірте пошту» + кнопка повторного листа, таймер, капча |
-| `/confirm/<token>` | Підтвердження email (стани: `confirmed`, `already_confirmed`, `expired`, `superseded`, `invalid`) |
-| `/login` | Вхід |
-| `/profile` | Кабінет (тільки для підтверджених) |
+1. Open http://localhost:5000/register and sign up (e.g. `test@example.com` / `Passw0rd`).
+2. Open http://localhost:8025, you will see the "Підтвердіть ваш email" (Confirm your email) message.
+3. Click the link in the email → "Email confirmed".
+4. Log in at http://localhost:5000/login → you land on the profile page.
 
 ---
 
-## Для автотестів
+## Pages
 
-### Чи важко тестувати, якщо потрібна пошта?
+| URL | What it does |
+|-----|--------------|
+| `/register` | Sign-up form |
+| `/check-email?email=...` | "Check your inbox" page + resend button, timer, CAPTCHA |
+| `/confirm/<token>` | Email confirmation (states: `confirmed`, `already_confirmed`, `expired`, `superseded`, `invalid`) |
+| `/login` | Log in |
+| `/profile` | Profile page (confirmed users only) |
 
-Ні, якщо пошта фейкова. Mailpit приймає всі листи і має **REST API**, тож тест може сам забрати лист і витягнути з нього посилання:
+---
 
-| Запит | Що повертає |
-|-------|-------------|
-| `GET http://localhost:8025/api/v1/messages` | Список листів |
-| `GET http://localhost:8025/api/v1/search?query=to:test@example.com` | Листи на конкретну адресу |
-| `GET http://localhost:8025/api/v1/message/<ID>` | Один лист (поля `Text`, `HTML`) |
-| `DELETE http://localhost:8025/api/v1/messages` | Очистити всю пошту |
+## For automated tests
 
-Порада: у кожному тесті використовуйте унікальний email, наприклад `user_<uuid>@example.com`, тоді тести не заважатимуть один одному.
+### Is it hard to test when email is involved?
 
-Посилання в листі має вигляд `http://localhost:5000/confirm/<token>`, а в HTML-версії листа воно має `data-testid="confirm-link"`.
+No, as long as the mail server is fake. Mailpit accepts every email and has a **REST API**, so a test can fetch the email itself and extract the link from it:
 
-### Налаштування через змінні оточення
+| Request | Returns |
+|---------|---------|
+| `GET http://localhost:8025/api/v1/messages` | List of messages |
+| `GET http://localhost:8025/api/v1/search?query=to:test@example.com` | Messages sent to a specific address |
+| `GET http://localhost:8025/api/v1/message/<ID>` | A single message (fields `Text`, `HTML`) |
+| `DELETE http://localhost:8025/api/v1/messages` | Delete all messages |
 
-Щоб не чекати годину на прострочення посилання чи 60 секунд на таймер, ці значення можна зменшити для тестового запуску:
+Tip: use a unique email in every test, e.g. `user_<uuid>@example.com`, so tests don't interfere with each other.
 
-| Змінна | За замовчуванням | Опис |
-|--------|------------------|------|
-| `TOKEN_TTL_SECONDS` | `3600` | Скільки живе посилання (REQ-3) |
-| `RESEND_COOLDOWN_SECONDS` | `60` | Пауза між листами (REQ-5) |
-| `RESEND_MAX_PER_HOUR` | `5` | Ліміт повторних листів на годину (REQ-5) |
-| `CAPTCHA_AFTER` | `3` | Після скількох повторних листів просити капчу (REQ-5) |
-| `ENABLE_TEST_API` | `0` | `1` вмикає `POST /__test__/reset` (очищає базу) |
-| `SMTP_HOST` / `SMTP_PORT` | `localhost` / `1025` | Куди слати листи |
-| `DB_PATH` | `app.db` | Файл бази |
+The link in the email looks like `http://localhost:5000/confirm/<token>`, and in the HTML version of the email it has `data-testid="confirm-link"`.
 
-Приклад (macOS/Linux):
+### Configuration via environment variables
+
+To avoid waiting an hour for a link to expire or 60 seconds for the timer, these values can be reduced for a test run:
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `TOKEN_TTL_SECONDS` | `3600` | Link lifetime (REQ-3) |
+| `RESEND_COOLDOWN_SECONDS` | `60` | Cooldown between emails (REQ-5) |
+| `RESEND_MAX_PER_HOUR` | `5` | Max resends per hour (REQ-5) |
+| `CAPTCHA_AFTER` | `3` | Number of resends after which a CAPTCHA is required (REQ-5) |
+| `ENABLE_TEST_API` | `0` | `1` enables `POST /__test__/reset` (clears the database) |
+| `SMTP_HOST` / `SMTP_PORT` | `localhost` / `1025` | Where emails are sent |
+| `DB_PATH` | `app.db` | Database file |
+| `PORT` | `5000` | Port of the site (local run) |
+
+Example (macOS/Linux):
 
 ```bash
 TOKEN_TTL_SECONDS=5 RESEND_COOLDOWN_SECONDS=2 ENABLE_TEST_API=1 python app.py
@@ -118,47 +132,49 @@ Windows PowerShell:
 $env:TOKEN_TTL_SECONDS="5"; $env:RESEND_COOLDOWN_SECONDS="2"; $env:ENABLE_TEST_API="1"; python app.py
 ```
 
-### Селектори
+With Docker, add these variables under `environment:` of the `app` service in `docker-compose.yml`.
 
-Усі важливі елементи мають `data-testid`, а поля мають `<label>`, тож можна писати і `page.get_by_test_id("email-input")`, і `page.get_by_label("Email")`.
+### Selectors
 
-| Сторінка | data-testid |
-|----------|-------------|
-| Реєстрація | `email-input`, `password-input`, `confirm-password-input`, `toggle-password`, `toggle-confirm-password`, `register-submit`, `email-error`, `password-error`, `confirm-password-error` |
-| Перевірте пошту | `check-email-message`, `check-email-address`, `resend-button`, `resend-timer`, `resend-seconds`, `captcha-block`, `captcha-question`, `captcha-input`, `resend-limit`, `flash-success`, `flash-error`, `flash-info` |
-| Підтвердження | `confirm-status` (атрибут `data-status`), `confirm-message`, `link-login`, `link-resend` |
-| Вхід | `email-input`, `password-input`, `login-submit`, `login-error`, `link-resend` |
-| Кабінет | `profile-welcome`, `profile-email`, `logout-button` |
+All important elements have a `data-testid`, and inputs have a `<label>`, so you can use either `page.get_by_test_id("email-input")` or `page.get_by_label("Email")`.
+
+| Page | data-testid |
+|------|-------------|
+| Sign up | `email-input`, `password-input`, `confirm-password-input`, `toggle-password`, `toggle-confirm-password`, `register-submit`, `email-error`, `password-error`, `confirm-password-error` |
+| Check your inbox | `check-email-message`, `check-email-address`, `resend-button`, `resend-timer`, `resend-seconds`, `captcha-block`, `captcha-question`, `captcha-input`, `resend-limit`, `flash-success`, `flash-error`, `flash-info` |
+| Confirmation | `confirm-status` (attribute `data-status`), `confirm-message`, `link-login`, `link-resend` |
+| Log in | `email-input`, `password-input`, `login-submit`, `login-error`, `link-resend` |
+| Profile | `profile-welcome`, `profile-email`, `logout-button` |
 
 ---
 
-## Як залити на GitHub
+## Pushing to GitHub
 
-1. Створіть новий **порожній** репозиторій на https://github.com/new (без README, без .gitignore), наприклад `demo-registration-site`.
-2. У папці проєкту виконайте:
+1. Create a new **empty** repository at https://github.com/new (no README, no .gitignore).
+2. In the project folder run:
 
 ```bash
 git init
 git add .
 git commit -m "Initial commit: demo registration site"
 git branch -M main
-git remote add origin https://github.com/<ваш-логін>/demo-registration-site.git
+git remote add origin https://github.com/<your-username>/<repo-name>.git
 git push -u origin main
 ```
 
-Файл `.gitignore` уже не пускає в репозиторій базу `app.db` і віртуальне оточення.
+The `.gitignore` file already keeps the `app.db` database and the virtual environment out of the repository.
 
 ---
 
-## Структура
+## Project structure
 
 ```
 demo-registration-site/
-├── app.py               # увесь бекенд (маршрути, валідація, листи, антиспам)
-├── templates/           # HTML-сторінки
-├── static/style.css     # стилі
+├── app.py               # the whole backend (routes, validation, emails, anti-spam)
+├── templates/           # HTML pages
+├── static/style.css     # styles
 ├── requirements.txt
 ├── Dockerfile
-├── docker-compose.yml   # сайт + Mailpit
+├── docker-compose.yml   # site + Mailpit
 └── README.md
 ```
