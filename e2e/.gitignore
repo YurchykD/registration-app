@@ -1,0 +1,27 @@
+# Секрети та локальні налаштування
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# Артефакти прогонів
+allure-results/
+allure-report/
+test-results/
+playwright-report/
+*.log
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store

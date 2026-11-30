@@ -1,0 +1,193 @@
+name: E2E tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    # Тести лежать у тому ж репо, що й сайт: запускаємо і на зміни сайту, і на зміни тестів
+  schedule:
+    - cron: "0 3 * * 1-5"   # нічний регрес о 05:00 за Києвом (03:00 UTC), пн-пт
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: "Який набір запустити"
+        type: choice
+        options: [smoke, regression]
+        default: regression
+
+# Мінімальні права за замовчуванням; ширші видаються тільки job-у, якому вони потрібні
+permissions:
+  contents: read
+
+# Новий пуш у ту саму гілку скасовує старий прогін
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+
+# Сайт лежить у корені репозиторію, тести в e2e/. Усі `run:`-кроки виконуються з e2e/,
+# а шляхи в `with:` (кеш, artifacts) задаються від кореня репо, тому там префікс e2e/.
+defaults:
+  run:
+    working-directory: e2e
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: e2e/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy framework tests
+
+  e2e:
+    needs: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TEST_ENV: ci
+      BASE_URL: http://localhost:5050   # порт з docker-compose.yml сайту
+      MAILPIT_URL: http://localhost:8025
+      APP_TOKEN_TTL_SECONDS: "10"
+      APP_RESEND_COOLDOWN_SECONDS: "3"
+      APP_RESEND_MAX_PER_HOUR: "5"
+      APP_CAPTCHA_AFTER: "3"
+      # Секрети беруться тільки з GitHub Secrets і маскуються в логах автоматично
+      DEFAULT_USER_PASSWORD: ${{ secrets.DEFAULT_USER_PASSWORD || 'Passw0rd!Ci' }}
+    steps:
+      - name: Checkout (site + tests)
+        uses: actions/checkout@v4
+
+      - name: Start app + Mailpit
+        working-directory: .
+        run: |
+          docker compose -f docker-compose.yml -f e2e/ci/docker-compose.sut.override.yml up -d --build --wait
+          curl --retry 30 --retry-delay 1 --retry-all-errors -fsS "$MAILPIT_URL/api/v1/info" > /dev/null
+          curl --retry 30 --retry-delay 1 --retry-all-errors -fsS "$BASE_URL/login" > /dev/null
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: e2e/requirements*.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('e2e/requirements.txt') }}
+
+      - name: Install Playwright browsers
+        run: |
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then
+            playwright install-deps chromium
+          else
+            playwright install --with-deps chromium
+          fi
+
+      - name: Choose suite
+        id: suite
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then SUITE=smoke;
+          elif [ -n "${{ inputs.suite }}" ]; then SUITE="${{ inputs.suite }}";
+          else SUITE=regression; fi
+          echo "marker=$SUITE" >> "$GITHUB_OUTPUT"
+
+      - name: Run tests (${{ steps.suite.outputs.marker }})
+        run: |
+          pytest -m "${{ steps.suite.outputs.marker }}" \
+            -n auto --dist loadfile \
+            --browser chromium \
+            --reruns 1 --reruns-delay 2 \
+            --junitxml=test-results/junit.xml
+
+      - name: Collect app logs
+        if: always()
+        run: mkdir -p test-results && docker compose -f ../docker-compose.yml logs --no-color > test-results/sut.log 2>&1 || true
+
+      - name: Upload Allure results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results
+          path: e2e/allure-results
+          retention-days: 14
+
+      - name: Upload Playwright traces, screenshots, videos
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-artifacts
+          path: e2e/test-results
+          retention-days: 7
+
+  report:
+    # Звіт генеруємо завжди (і коли тести впали — тоді він найпотрібніший)
+    needs: e2e
+    if: always() && needs.e2e.result != 'skipped' && needs.e2e.result != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write   # пуш у гілку gh-pages
+    defaults:
+      run:
+        working-directory: .   # цей job не робить checkout основного коду, папки e2e тут немає
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: allure-results
+          path: allure-results
+
+      - name: Get previous report history
+        uses: actions/checkout@v4
+        continue-on-error: true   # при першому запуску гілки gh-pages ще немає
+        with:
+          ref: gh-pages
+          path: gh-pages
+
+      - name: Restore history (trend charts, flaky detection)
+        run: |
+          if [ -d gh-pages/history ]; then cp -r gh-pages/history allure-results/history; fi
+          cat > allure-results/executor.json <<JSON
+          {"name":"GitHub Actions","type":"github","buildName":"${{ github.workflow }} #${{ github.run_number }}",
+           "buildUrl":"${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}",
+           "reportUrl":"https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"}
+          JSON
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Generate Allure report
+        run: |
+          npm install -g allure-commandline@2
+          allure generate allure-results -o allure-report --clean
+
+      - name: Upload report as artifact (для PR)
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report
+          path: allure-report
+          retention-days: 14
+
+      - name: Publish to GitHub Pages
+        if: github.ref == 'refs/heads/main'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: allure-report

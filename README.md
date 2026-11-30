@@ -148,6 +148,29 @@ All important elements have a `data-testid`, and inputs have a `<label>`, so you
 
 ---
 
+## Automated tests (`e2e/`)
+
+The `e2e/` folder contains E2E and API tests (Python + Playwright + pytest + Allure) covering REQ-1…REQ-5.
+Quick start:
+
+```bash
+docker compose up -d mailpit
+TOKEN_TTL_SECONDS=10 RESEND_COOLDOWN_SECONDS=3 ENABLE_TEST_API=1 PORT=5050 python app.py
+
+# in another terminal
+cd e2e
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt && playwright install chromium
+cp .env.example .env
+pytest -m smoke
+```
+
+Full instructions (reports, CI, adding tests) are in [`e2e/README.md`](e2e/README.md).
+CI runs from [`.github/workflows/e2e.yml`](.github/workflows/e2e.yml): smoke on every pull request,
+full regression on `main`, nightly and on demand.
+
+---
+
 ## Pushing to GitHub
 
 1. Create a new **empty** repository at https://github.com/new (no README, no .gitignore).
@@ -176,5 +199,8 @@ demo-registration-site/
 ├── requirements.txt
 ├── Dockerfile
 ├── docker-compose.yml   # site + Mailpit
-└── README.md
+├── README.md
+├── e2e/                 # automated tests (own README, requirements, pyproject)
+├── .github/workflows/   # CI for the tests
+└── .pre-commit-config.yaml
 ```

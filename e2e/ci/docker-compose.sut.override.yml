@@ -1,0 +1,18 @@
+# Накладається поверх docker-compose.yml сайту лише в CI:
+#   docker compose -f docker-compose.yml -f e2e/ci/docker-compose.sut.override.yml up -d --build   (з кореня репо)
+# Короткі таймери, щоб тести на TTL / cooldown / капчу йшли секунди, а не годину.
+# Значення мають збігатися з APP_* у workflow (.github/workflows/e2e.yml).
+services:
+  app:
+    environment:
+      TOKEN_TTL_SECONDS: "10"
+      RESEND_COOLDOWN_SECONDS: "3"
+      RESEND_MAX_PER_HOUR: "5"
+      CAPTCHA_AFTER: "3"
+      ENABLE_TEST_API: "1"
+      SECRET_KEY: "ci-only-not-a-secret"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/login')"]
+      interval: 2s
+      timeout: 3s
+      retries: 30

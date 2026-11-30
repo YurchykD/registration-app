@@ -1,0 +1,17 @@
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /e2e          # залежності тестів
+    schedule: { interval: weekly }
+    groups:
+      test-stack:
+        patterns: ["*"]
+  - package-ecosystem: pip
+    directory: /             # залежності сайту
+    schedule: { interval: weekly }
+    groups:
+      app-stack:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }

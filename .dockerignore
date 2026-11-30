@@ -3,3 +3,6 @@ venv
 app.db
 __pycache__
 .git
+e2e
+.github
+.pre-commit-config.yaml
