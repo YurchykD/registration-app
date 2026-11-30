@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Кабінет{% endblock %}
+{% block content %}
+<h1>Особистий кабінет</h1>
+<p data-testid="profile-welcome">Ви увійшли як <strong data-testid="profile-email">{{ user.email }}</strong></p>
+<form method="post" action="{{ url_for('logout') }}">
+  <button type="submit" class="btn btn-secondary" data-testid="logout-button">Вийти</button>
+</form>
+{% endblock %}

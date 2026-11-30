@@ -1,0 +1,16 @@
+services:
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "8025:8025"   # веб-інтерфейс і API Mailpit: http://localhost:8025
+      - "1025:1025"   # SMTP
+  app:
+    build: .
+    ports:
+      - "5050:5000"   # сайт: http://localhost:5050
+    environment:
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      ENABLE_TEST_API: "1"
+    depends_on:
+      - mailpit

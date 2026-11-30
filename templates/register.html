@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Реєстрація{% endblock %}
+{% block content %}
+<h1>Реєстрація</h1>
+<form method="post" action="{{ url_for('register') }}" novalidate data-testid="register-form">
+  <div class="field">
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" value="{{ form.email }}" autocomplete="email" data-testid="email-input">
+    {% if errors.email %}<p class="error" data-testid="email-error">{{ errors.email }}</p>{% endif %}
+  </div>
+
+  <div class="field">
+    <label for="password">Пароль</label>
+    <div class="password-wrap">
+      <input id="password" name="password" type="password" autocomplete="new-password" data-testid="password-input">
+      <button type="button" class="toggle" data-target="password" data-testid="toggle-password" aria-label="Показати пароль">Показати</button>
+    </div>
+    <p class="hint">Мінімум 8 символів, велика й мала літера та цифра.</p>
+    {% if errors.password %}<p class="error" data-testid="password-error">{{ errors.password }}</p>{% endif %}
+  </div>
+
+  <div class="field">
+    <label for="confirm_password">Підтвердження пароля</label>
+    <div class="password-wrap">
+      <input id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" data-testid="confirm-password-input">
+      <button type="button" class="toggle" data-target="confirm_password" data-testid="toggle-confirm-password" aria-label="Показати пароль">Показати</button>
+    </div>
+    {% if errors.confirm_password %}<p class="error" data-testid="confirm-password-error">{{ errors.confirm_password }}</p>{% endif %}
+  </div>
+
+  <button type="submit" class="btn" data-testid="register-submit">Зареєструватися</button>
+</form>
+<p>Вже маєте акаунт? <a href="{{ url_for('login') }}" data-testid="link-login">Увійти</a></p>
+{% endblock %}
+{% block scripts %}
+<script>
+  document.querySelectorAll('.toggle').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var input = document.getElementById(btn.dataset.target);
+      var show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.textContent = show ? 'Сховати' : 'Показати';
+      btn.setAttribute('aria-label', show ? 'Сховати пароль' : 'Показати пароль');
+    });
+  });
+</script>
+{% endblock %}

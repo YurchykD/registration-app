@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Ласкаво просимо</h1>
+<p>Це демо-сайт для тренування автотестів флоу реєстрації.</p>
+<p>
+  <a class="btn" href="{{ url_for('register') }}" data-testid="cta-register">Зареєструватися</a>
+  <a class="btn btn-secondary" href="{{ url_for('login') }}" data-testid="cta-login">Увійти</a>
+</p>
+{% endblock %}

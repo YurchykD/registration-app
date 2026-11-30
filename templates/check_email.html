@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Підтвердіть email{% endblock %}
+{% block content %}
+<h1>Перевірте пошту</h1>
+<p data-testid="check-email-message">Ми надіслали лист із посиланням для підтвердження на <strong data-testid="check-email-address">{{ email }}</strong>. Посилання дійсне 1 годину.</p>
+
+{% if state.limit_reached %}
+  <p class="error" data-testid="resend-limit">Ліміт повторних листів вичерпано. Спробуйте пізніше.</p>
+{% else %}
+  <form method="post" action="{{ url_for('resend') }}" data-testid="resend-form">
+    <input type="hidden" name="email" value="{{ email }}">
+    {% if captcha_question %}
+      <div class="field captcha" data-testid="captcha-block">
+        <label for="captcha" data-testid="captcha-question">{{ captcha_question }}</label>
+        <input id="captcha" name="captcha" type="text" inputmode="numeric" autocomplete="off" data-testid="captcha-input">
+      </div>
+    {% endif %}
+    <button type="submit" class="btn" id="resend-btn" data-testid="resend-button"
+            data-cooldown="{{ state.cooldown_left }}" {% if state.cooldown_left > 0 %}disabled{% endif %}>
+      Надіслати лист повторно
+    </button>
+    <p class="hint" id="resend-timer" data-testid="resend-timer" {% if state.cooldown_left == 0 %}hidden{% endif %}>
+      Повторно можна надіслати через <span data-testid="resend-seconds">{{ state.cooldown_left }}</span> с
+    </p>
+  </form>
+{% endif %}
+<p><a href="{{ url_for('login') }}" data-testid="link-login">Перейти до входу</a></p>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function () {
+    var btn = document.getElementById('resend-btn');
+    if (!btn) return;
+    var left = parseInt(btn.dataset.cooldown, 10) || 0;
+    var timer = document.getElementById('resend-timer');
+    var secs = timer.querySelector('span');
+    if (left <= 0) return;
+    var id = setInterval(function () {
+      left -= 1;
+      secs.textContent = left;
+      if (left <= 0) {
+        clearInterval(id);
+        btn.disabled = false;
+        timer.hidden = true;
+      }
+    }, 1000);
+  })();
+</script>
+{% endblock %}

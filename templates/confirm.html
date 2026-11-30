@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Підтвердження email{% endblock %}
+{% block content %}
+<div data-testid="confirm-status" data-status="{{ status }}">
+{% if status == 'confirmed' %}
+  <h1>Email підтверджено</h1>
+  <p data-testid="confirm-message">Дякуємо! Тепер ви можете увійти.</p>
+  <a class="btn" href="{{ url_for('login') }}" data-testid="link-login">Увійти</a>
+{% elif status == 'already_confirmed' %}
+  <h1>Email вже підтверджено</h1>
+  <p data-testid="confirm-message">Цей email уже підтверджено. Просто увійдіть.</p>
+  <a class="btn" href="{{ url_for('login') }}" data-testid="link-login">Увійти</a>
+{% elif status == 'expired' %}
+  <h1>Посилання прострочене</h1>
+  <p data-testid="confirm-message">Термін дії посилання (1 година) минув. Надішліть новий лист.</p>
+  <a class="btn" href="{{ url_for('check_email', email=email) }}" data-testid="link-resend">Надіслати новий лист</a>
+{% elif status == 'superseded' %}
+  <h1>Посилання більше не дійсне</h1>
+  <p data-testid="confirm-message">Ми надіслали вам новіший лист. Скористайтеся посиланням з останнього листа.</p>
+  <a class="btn" href="{{ url_for('check_email', email=email) }}" data-testid="link-resend">Надіслати новий лист</a>
+{% else %}
+  <h1>Недійсне посилання</h1>
+  <p data-testid="confirm-message">Посилання недійсне або пошкоджене.</p>
+{% endif %}
+</div>
+{% endblock %}
