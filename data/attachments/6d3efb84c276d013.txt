@@ -1,6 +1,0 @@
-Вітаємо!
-
-Щоб підтвердити email, перейдіть за посиланням:
-http://localhost:5050/confirm/InoC1OPfazFCpGie8OXOWcEeatnIGTv4N9vGAGYxa3k
-
-Посилання дійсне 0 хв.
